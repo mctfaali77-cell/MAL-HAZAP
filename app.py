@@ -186,16 +186,33 @@ elif page == "HAZOP Analysis":
     # Equipment Selection
 
     equipment = st.selectbox(
-        "Select Equipment",
-        ["Gas Compressor", "Gas Separator"],
-        key="hazop_equipment"
-    )
+    "Select Equipment",
+    ["Gas Compressor", "Gas Separator"],
+    key="hazop_equipment"
+)
 
     # Process Parameter
 
+
+    if equipment == "Gas Compressor":
+        process_parameters = [
+            "Pressure",
+            "Temperature",
+            "Flow Rate",
+            "Vibration"
+        ]
+
+    else:
+        process_parameters = [
+            "Pressure",
+            "Temperature",
+            "Flow Rate",
+            "Liquid Level"
+        ]
+
     parameter = st.selectbox(
         "Select Process Parameter",
-        ["Pressure", "Temperature", "Flow Rate", "Vibration"],
+        process_parameters,
         key="hazop_parameter"
     )
 
@@ -346,9 +363,10 @@ elif page == "HAZOP Analysis":
                 "Review compressor operating map",
                 "Verify anti-surge system"
             ]
+
         },
 
-        ("Vibration", "MORE"): {
+               ("Vibration", "MORE"): {
             "deviation": "High Vibration",
             "causes": [
                 "Rotor imbalance",
@@ -388,6 +406,54 @@ elif page == "HAZOP Analysis":
             "recommendations": [
                 "Verify vibration sensor",
                 "Check measurement system"
+            ]
+        },
+
+        ("Liquid Level", "MORE"): {
+            "deviation": "High Liquid Level",
+            "causes": [
+                "Liquid outlet valve malfunction",
+                "Excessive liquid inflow",
+                "Level controller failure"
+            ],
+            "consequences": [
+                "Liquid carryover into gas outlet",
+                "Downstream compressor damage",
+                "Reduced gas separation efficiency"
+            ],
+            "safeguards": [
+                "Liquid level monitoring",
+                "High liquid level alarm",
+                "High-high level shutdown, where installed"
+            ],
+            "recommendations": [
+                "Inspect liquid outlet control valve",
+                "Verify level controller operation",
+                "Check high-level protection system"
+            ]
+        },
+
+        ("Liquid Level", "LESS"): {
+            "deviation": "Low Liquid Level",
+            "causes": [
+                "Excessive liquid drainage",
+                "Liquid outlet valve stuck open",
+                "Level transmitter malfunction"
+            ],
+            "consequences": [
+                "Gas blowby into liquid outlet",
+                "Reduced separation performance",
+                "Potential downstream process disturbance"
+            ],
+            "safeguards": [
+                "Liquid level monitoring",
+                "Low liquid level alarm",
+                "Low-low level protection, where installed"
+            ],
+            "recommendations": [
+                "Inspect liquid outlet valve",
+                "Verify level transmitter calibration",
+                "Review low-level protection system"
             ]
         }
     }
@@ -459,9 +525,20 @@ elif page == "HAZOP Analysis":
                 key="hazop_likelihood"
             )
 
+        # Equipment-Specific Risk Factor
+
+        if equipment == "Gas Compressor":
+            equipment_factor = 1.0
+
+        elif equipment == "Gas Separator":
+            equipment_factor = 1.1
+
         # Risk Calculation
 
-        risk_score = severity * likelihood
+        risk_score = round(
+            severity * likelihood * equipment_factor,
+            2
+        )
 
         if risk_score <= 4:
             risk_level = "LOW"
@@ -469,23 +546,23 @@ elif page == "HAZOP Analysis":
         elif risk_score <= 9:
             risk_level = "MEDIUM"
 
-        elif risk_score <= 16:
+        elif risk_score <= 17:
             risk_level = "HIGH"
 
         else:
             risk_level = "EXTREME"
 
-        st.markdown("---")
-
         st.subheader("Risk Assessment Results")
 
-        col1, col2, col3 = st.columns(3)
+        col1, col2, col3, col4 = st.columns(4)
 
         col1.metric("Severity", severity)
 
         col2.metric("Likelihood", likelihood)
 
-        col3.metric("Risk Score", risk_score)
+        col3.metric("Equipment Factor", equipment_factor)
+
+        col4.metric("Risk Score", risk_score)
 
         if risk_level == "LOW":
             st.success("Risk Level: LOW")
@@ -1647,7 +1724,7 @@ elif page == "System Settings":
     st.write("Data Source: Simulated Data")
 
 
-# =====================================
+# =====================================                        
 # FOOTER
 # =====================================
 
